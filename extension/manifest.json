@@ -1,0 +1,10 @@
+{
+    "manifest_version": 3,
+    "name": "Referral Triage Extension",
+    "version": "1.0",
+    "permissions": ["activeTab", "scripting"],
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "Referral Triage"
+    }
+}
