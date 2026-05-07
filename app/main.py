@@ -1,0 +1,51 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+from app.clients.clients import chat_client 
+from pathlib import Path
+
+BASE_PATH = Path(__file__).resolve().parent
+DATA_PATH = BASE_PATH / "data"
+
+with open(DATA_PATH / "referral_guidelines.txt", "r") as f:
+    COLONOSCOPY_GUIDELINES = f.read()
+
+class ReferralRequest(BaseModel):
+    age: int
+    gender: str
+    referral_reason: str
+    diagnosis: str
+    imaging: str
+    referral_text: str
+
+class Recommendation(BaseModel):
+    recommendation: str
+    reason: str
+
+app = FastAPI()
+
+@app.post("/referral")
+async def triage_referral(req: ReferralRequest):
+    response = await chat_client.responses.parse(
+        model = 'gpt-5-mini',
+        messages = [
+            {"role": "system", 
+             "content": f"""You are a colonoscopy referral triage agent.  Use the provided guidelines {COLONOSCOPY_GUIDELINES} 
+             and make a recommendation as either ACCEPT-2 WEEK, ACCEPT - 6 WEEK, REFER FOR SPECIALIST REVIEW, NEED MORE INFO FROM REFERRING PHYSICIAN.
+             Make sure to include a reason for the recommenation in the response.  Format it according to the pydantic model provided"""},
+             {"role": "user", "content": f"""Patient: {req.age}, Gender: {req.gender}, Referral Reason: {req.referral_reason}
+             Diagnosis: {req.diagnosis}, Imaging: {req.imaging}""" }
+        ],
+        text_format = Recommendation
+        
+    )
+
+    return response.output_parsed
+
+#test endpoint only
+@app.post("/test")
+async def test(req: ReferralRequest):
+    return {
+        'recommendation': 'ACCEPT-2 WEEK',
+        'reason': 'text',
+    }
+
