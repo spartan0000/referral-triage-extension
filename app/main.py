@@ -18,11 +18,11 @@ with open(DATA_PATH / "referral_guidelines.txt", "r") as f:
 
 class ReferralRequest(BaseModel):
     age: int
-    gender: str
+    gender: str | None = None
     referral_reason: str
     diagnosis: str
-    imaging: str
-    referral_text: str
+    imaging: str | None = None
+    referral_text: str | None = None
 
 class Recommendation(BaseModel):
     recommendation: str
@@ -49,13 +49,13 @@ async def root():
 async def triage_referral(req: ReferralRequest):
     response = await chat_client.responses.parse(
         model = 'gpt-5-mini',
-        messages = [
+        input = [
             {"role": "system", 
              "content": f"""You are a colonoscopy referral triage agent.  Use the provided guidelines {COLONOSCOPY_GUIDELINES} 
              and make a recommendation as either ACCEPT-2 WEEK, ACCEPT - 6 WEEK, REFER FOR SPECIALIST REVIEW, NEED MORE INFO FROM REFERRING PHYSICIAN.
              Make sure to include a reason for the recommenation in the response.  Format it according to the pydantic model provided"""},
              {"role": "user", "content": f"""Patient: {req.age}, Gender: {req.gender}, Referral Reason: {req.referral_reason}
-             Diagnosis: {req.diagnosis}, Imaging: {req.imaging}""" }
+             Diagnosis: {req.diagnosis}, Imaging: {req.imaging}, Referral Text: {req.referral_text}""" }
         ],
         text_format = Recommendation
         
