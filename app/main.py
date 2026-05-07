@@ -1,13 +1,20 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from app.clients.clients import chat_client 
 from pathlib import Path
+
+from fastapi.middleware.cors import CORSMiddleware
 
 BASE_PATH = Path(__file__).resolve().parent
 DATA_PATH = BASE_PATH / "data"
 
 with open(DATA_PATH / "referral_guidelines.txt", "r") as f:
     COLONOSCOPY_GUIDELINES = f.read()
+
+
+
 
 class ReferralRequest(BaseModel):
     age: int
@@ -22,6 +29,21 @@ class Recommendation(BaseModel):
     reason: str
 
 app = FastAPI()
+
+app.mount("/static", StaticFiles(directory="static"), name = "static")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials= True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+@app.get("/")
+async def root():
+    return FileResponse("static/sample.html")
+
 
 @app.post("/referral")
 async def triage_referral(req: ReferralRequest):
